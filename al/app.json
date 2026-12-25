@@ -1,0 +1,32 @@
+{
+  "id": "c80b9d1e-baea-427b-b0d9-1b9d20757943",
+  "name": "Takt Connector",
+  "publisher": "Value Stream Systems",
+  "version": "1.0.0.22",
+  "brief": "Business Central API for the Takt finite-capacity scheduler and Takt Warehouse",
+  "description": "Exposes the manufacturing data Takt needs (production orders, routings, components, capacity, pegging, supply) as a custom API (api/vss/takt/v1.0) and provides a validated reschedule write-back action. From 1.0.0.9 it also exposes advanced warehouse data (locations, bins, bin contents, warehouse shipments, activities and entries) with validated actions to create picks, create movements and register warehouse activities.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "dependencies": [],
+  "screenshots": [],
+  "platform": "1.0.0.0",
+  "application": "26.0.0.0",
+  "idRanges": [
+    {
+      "from": 70000,
+      "to": 80000
+    }
+  ],
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "runtime": "15.0",
+  "features": [
+    "NoImplicitWith"
+  ]
+}

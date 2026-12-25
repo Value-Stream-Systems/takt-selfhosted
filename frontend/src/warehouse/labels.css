@@ -1,0 +1,33 @@
+/* License plate labels: 4 x 6 inch, black on white whatever the app's theme. */
+@page { size: 4in 6in; margin: 0; }
+.lb-sheet { background: #d8dbe0; min-height: 100vh; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; color: #000; font-family: 'Segoe UI', Arial, sans-serif; }
+.lb-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 14px; color: #222; }
+.lb-bar button, .lb-bar a { background: #111; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; text-decoration: none; }
+.lb-bar a { background: #555; }
+.lb-error { background: #fff; padding: 12px 16px; border-radius: 8px; color: #a00; }
+.lb { width: 4in; height: 6in; background: #fff; padding: .18in .2in; display: flex; flex-direction: column; gap: .08in; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); overflow: hidden; }
+.lb-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #000; padding-bottom: .04in; }
+.lb-head b { font-size: 20px; text-transform: uppercase; letter-spacing: .06em; }
+.lb-head span { font-size: 13px; }
+.lb-no { font-size: 46px; font-weight: 800; letter-spacing: .01em; line-height: 1; }
+.lb-no small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .1em; }
+.lb-no em { font-style: normal; }
+.lb-no:has(small) { font-size: 24px; }
+.lb-no:has(small) em { font-size: 44px; display: block; }
+.lb-ship { border: 1.5px solid #000; padding: .06in .08in; display: flex; flex-direction: column; }
+.lb-ship label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.lb-ship b { font-size: 20px; line-height: 1.15; }
+.lb-ship span { font-size: 13px; }
+.lb-rows { width: 100%; border-collapse: collapse; font-size: 12px; flex: 1 1 auto; align-self: flex-start; }
+.lb-rows td { padding: 2px 4px 2px 0; border-bottom: 1px solid #bbb; vertical-align: top; }
+.lb-rows td.r { text-align: right; white-space: nowrap; font-weight: 700; }
+.lb-rows td.dim { color: #555; border: 0; }
+.lb-code { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lb-code svg { max-width: 100%; height: 1in; }
+.lb-code span { font-size: 15px; letter-spacing: .08em; font-weight: 600; }
+.lb-foot { font-size: 9px; color: #444; text-align: right; }
+@media print {
+  .lb-sheet { background: #fff; padding: 0; gap: 0; display: block; }
+  .lb-bar, .lb-error { display: none; }
+  .lb { box-shadow: none; page-break-after: always; break-after: page; }
+}

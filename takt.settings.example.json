@@ -1,0 +1,23 @@
+{
+  "subscription": "",
+  "resourceGroup": "takt-rg",
+  "location": "eastus",
+  "name": "takt",
+  "modules": "all",
+  "timeZone": "America/New_York",
+  "publicUrl": "",
+  "businessCentral": {
+    "tenantId": "",
+    "environment": "Production",
+    "company": "",
+    "clientId": ""
+  },
+  "signIn": {
+    "tenantId": "",
+    "clientId": ""
+  },
+  "azureAi": {
+    "endpoint": "",
+    "deployment": "gpt-4o"
+  }
+}

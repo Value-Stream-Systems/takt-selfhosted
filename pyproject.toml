@@ -1,0 +1,9 @@
+[project]
+name = "takt"
+version = "0.1.0"
+description = "Takt — finite-capacity forward scheduler addon for Microsoft Dynamics 365 Business Central"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

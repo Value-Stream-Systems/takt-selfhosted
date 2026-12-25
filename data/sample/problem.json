@@ -1,0 +1,88 @@
+{
+  "horizon_start": "2026-10-26T06:00:00",
+  "calendar": { "shift_start_hour": 6, "shift_hours": 10.0, "work_days": [0, 1, 2, 3, 4] },
+  "work_centers": [
+    { "id": "CUT",   "name": "Cutting / Saw",      "machines": 2 },
+    { "id": "PRESS", "name": "Press Brake",        "machines": 1 },
+    { "id": "WELD",  "name": "Welding",            "machines": 2 },
+    { "id": "ASSY",  "name": "Assembly",           "machines": 1 },
+    { "id": "PAINT", "name": "Paint Line",         "machines": 1 }
+  ],
+  "orders": [
+    {
+      "id": "PO-1001", "item_no": "SUB-FRAME", "description": "Frame subassembly",
+      "quantity": 40, "due_date": "2026-10-28T16:00:00",
+      "operations": [
+        { "id": "PO-1001:10", "order_id": "PO-1001", "sequence": 10, "work_center_id": "CUT",   "description": "Cut profiles",  "setup_minutes": 60, "run_minutes": 240 },
+        { "id": "PO-1001:20", "order_id": "PO-1001", "sequence": 20, "work_center_id": "PRESS", "description": "Form flanges",  "setup_minutes": 30, "run_minutes": 300 }
+      ]
+    },
+    {
+      "id": "PO-1002", "item_no": "SUB-BRKT", "description": "Bracket subassembly",
+      "quantity": 80, "due_date": "2026-10-28T16:00:00",
+      "operations": [
+        { "id": "PO-1002:10", "order_id": "PO-1002", "sequence": 10, "work_center_id": "CUT",   "description": "Shear blanks",  "setup_minutes": 45, "run_minutes": 180 },
+        { "id": "PO-1002:20", "order_id": "PO-1002", "sequence": 20, "work_center_id": "PRESS", "description": "Bend brackets", "setup_minutes": 30, "run_minutes": 240 }
+      ]
+    },
+    {
+      "id": "PO-1003", "item_no": "WELD-FRAME", "description": "Welded frame (consumes PO-1001 + PO-1002)",
+      "quantity": 40, "due_date": "2026-10-30T16:00:00",
+      "predecessor_order_ids": ["PO-1001", "PO-1002"],
+      "operations": [
+        { "id": "PO-1003:10", "order_id": "PO-1003", "sequence": 10, "work_center_id": "WELD", "description": "Weld frame", "setup_minutes": 60, "run_minutes": 360 }
+      ]
+    },
+    {
+      "id": "PO-1004", "item_no": "HOUSING-22", "description": "Pump housing",
+      "quantity": 60, "due_date": "2026-10-29T16:00:00",
+      "operations": [
+        { "id": "PO-1004:10", "order_id": "PO-1004", "sequence": 10, "work_center_id": "PRESS", "description": "Deep draw",   "setup_minutes": 45, "run_minutes": 420 },
+        { "id": "PO-1004:20", "order_id": "PO-1004", "sequence": 20, "work_center_id": "WELD",  "description": "Tack & seal", "setup_minutes": 30, "run_minutes": 180 }
+      ]
+    },
+    {
+      "id": "PO-1005", "item_no": "UNIT-A900", "description": "Final unit A900 (consumes PO-1003)",
+      "quantity": 40, "due_date": "2026-11-03T16:00:00", "weight": 3,
+      "predecessor_order_ids": ["PO-1003"],
+      "operations": [
+        { "id": "PO-1005:10", "order_id": "PO-1005", "sequence": 10, "work_center_id": "ASSY",  "description": "Final assembly", "setup_minutes": 60, "run_minutes": 480 },
+        { "id": "PO-1005:20", "order_id": "PO-1005", "sequence": 20, "work_center_id": "PAINT", "description": "Topcoat",        "setup_minutes": 30, "run_minutes": 240 }
+      ]
+    },
+    {
+      "id": "PO-1006", "item_no": "PANEL-RUN", "description": "Panel run — key account, material arrives Wed",
+      "quantity": 200, "due_date": "2026-10-30T16:00:00", "weight": 2,
+      "release_date": "2026-10-28T06:00:00",
+      "operations": [
+        { "id": "PO-1006:10", "order_id": "PO-1006", "sequence": 10, "work_center_id": "CUT",   "description": "Cut panels",  "setup_minutes": 30, "run_minutes": 300 },
+        { "id": "PO-1006:20", "order_id": "PO-1006", "sequence": 20, "work_center_id": "PRESS", "description": "Form panels", "setup_minutes": 60, "run_minutes": 480 }
+      ]
+    },
+    {
+      "id": "PO-1007", "item_no": "GUARD-12", "description": "Machine guard",
+      "quantity": 30, "due_date": "2026-10-29T16:00:00",
+      "operations": [
+        { "id": "PO-1007:10", "order_id": "PO-1007", "sequence": 10, "work_center_id": "PRESS", "description": "Bend guard", "setup_minutes": 30, "run_minutes": 360 },
+        { "id": "PO-1007:20", "order_id": "PO-1007", "sequence": 20, "work_center_id": "PAINT", "description": "Powder coat", "setup_minutes": 30, "run_minutes": 120 }
+      ]
+    },
+    {
+      "id": "PO-1008", "item_no": "SUB-COVER", "description": "Cover subassembly",
+      "quantity": 50, "due_date": "2026-10-30T16:00:00",
+      "operations": [
+        { "id": "PO-1008:10", "order_id": "PO-1008", "sequence": 10, "work_center_id": "CUT",  "description": "Cut covers",  "setup_minutes": 30, "run_minutes": 150 },
+        { "id": "PO-1008:20", "order_id": "PO-1008", "sequence": 20, "work_center_id": "WELD", "description": "Weld covers", "setup_minutes": 30, "run_minutes": 150 }
+      ]
+    },
+    {
+      "id": "PO-1009", "item_no": "ENCL-77", "description": "Enclosure (consumes PO-1008)",
+      "quantity": 50, "due_date": "2026-11-02T16:00:00",
+      "predecessor_order_ids": ["PO-1008"],
+      "operations": [
+        { "id": "PO-1009:10", "order_id": "PO-1009", "sequence": 10, "work_center_id": "ASSY",  "description": "Assemble enclosure", "setup_minutes": 45, "run_minutes": 300 },
+        { "id": "PO-1009:20", "order_id": "PO-1009", "sequence": 20, "work_center_id": "PAINT", "description": "Paint enclosure",    "setup_minutes": 30, "run_minutes": 180 }
+      ]
+    }
+  ]
+}

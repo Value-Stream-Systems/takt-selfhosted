@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Takt</title>
+<style>
+  :root { --bg:#0f1420; --panel:#1a2234; --text:#e6ecf5; --dim:#8694ab; --accent:#4ea1ff; --late:#ff5c6c; --ok:#3ecf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 22px; background:var(--panel); border-bottom:1px solid #2a3550; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .sub { color:var(--dim); font-size:12px; }
+  button { background:var(--accent); color:#06121f; border:none; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; }
+  button.secondary { background:#2a3550; color:var(--text); }
+  button:disabled { opacity:.5; cursor:wait; }
+  main { padding:18px 22px; display:grid; gap:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .kpi { background:var(--panel); border-radius:10px; padding:14px; }
+  .kpi .v { font-size:24px; font-weight:700; }
+  .kpi .l { color:var(--dim); font-size:12px; margin-top:2px; }
+  .kpi.bad .v { color:var(--late); }
+  .panel { background:var(--panel); border-radius:10px; padding:16px; }
+  .panel h2 { margin:0 0 12px; font-size:14px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  /* Gantt */
+  .gantt { overflow-x:auto; }
+  .gantt-row { display:flex; align-items:center; margin-bottom:6px; }
+  .gantt-label { flex:0 0 110px; font-size:12px; color:var(--dim); padding-right:8px; text-align:right; }
+  .gantt-track { position:relative; flex:1; height:26px; background:#121a2b; border-radius:4px; min-width:800px; }
+  .bar { position:absolute; top:3px; height:20px; border-radius:3px; font-size:10px; line-height:20px;
+         padding:0 4px; overflow:hidden; white-space:nowrap; color:#06121f; cursor:default; }
+  .axis { display:flex; margin-left:110px; min-width:800px; font-size:10px; color:var(--dim); }
+  .axis span { flex:1; border-left:1px solid #2a3550; padding-left:3px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid #2a3550; }
+  th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; }
+  .late-tag { color:var(--late); font-weight:700; }
+  .ok-tag { color:var(--ok); font-weight:700; }
+  /* Chat */
+  .chat-log { max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .msg { padding:8px 12px; border-radius:8px; max-width:85%; white-space:pre-wrap; font-size:13px; }
+  .msg.user { background:#2a3550; align-self:flex-end; }
+  .msg.ai { background:#101827; border:1px solid #2a3550; }
+  .chat-input { display:flex; gap:8px; }
+  .chat-input input { flex:1; background:#101827; border:1px solid #2a3550; border-radius:6px; padding:8px 10px; color:var(--text); }
+  #status { color:var(--dim); font-size:12px; margin-left:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Takt</h1>
+  <span class="sub">Finite-capacity forward scheduling &middot; Business Central</span>
+  <button id="runSample">Run schedule (sample)</button>
+  <button id="runNav" class="secondary">Run from BC</button>
+  <button id="explain" class="secondary">AI briefing</button>
+  <span id="status"></span>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section class="panel">
+    <h2>Work center Gantt</h2>
+    <div class="gantt" id="gantt"></div>
+  </section>
+  <section class="panel">
+    <h2>Orders</h2>
+    <table id="orders"><thead>
+      <tr><th></th><th>Order</th><th>Item</th><th>Due</th><th>Completes</th><th>Status</th><th>Tardiness (h)</th></tr>
+    </thead><tbody></tbody></table>
+    <div style="margin-top:10px">
+      <button id="wbPreview" class="secondary">Preview write-back for selected</button>
+      <button id="wbExecute">Approve &amp; write back to BC</button>
+    </div>
+    <pre id="wbOut" style="font-size:12px;color:var(--dim)"></pre>
+  </section>
+  <section class="panel">
+    <h2>Ask the scheduler (Azure AI Foundry)</h2>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="chat-input">
+      <input id="chatText" placeholder="Why is order PO-1004 late? What if we add a second shift on PRESS?" />
+      <button id="chatSend">Ask</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const COLORS = ["#4ea1ff","#3ecf8e","#f5b84e","#c58bff","#4edbd2","#ff8fa3","#9fd357","#f58e4e"];
+let schedule = null;
+
+function setStatus(t){ $("#status").textContent = t; }
+
+async function post(url, body){
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: body ? JSON.stringify(body) : null});
+  if(!r.ok) throw new Error((await r.json()).detail || r.statusText);
+  return r.json();
+}
+
+async function run(source){
+  setStatus("Solving…");
+  try {
+    schedule = await post(`/api/schedule/run?source=${source}`);
+    render();
+    setStatus(`${schedule.status} in ${schedule.solve_seconds}s`);
+  } catch(e){ setStatus("Error: " + e.message); }
+}
+
+function orderColor(id){
+  let h = 0; for(const c of id) h = (h*31 + c.charCodeAt(0)) >>> 0;
+  return COLORS[h % COLORS.length];
+}
+
+function render(){
+  const k = schedule.kpis;
+  $("#kpis").innerHTML = `
+    <div class="kpi"><div class="v">${k.orders_total}</div><div class="l">Orders scheduled</div></div>
+    <div class="kpi ${k.orders_late ? "bad" : ""}"><div class="v">${k.orders_late}</div><div class="l">Late orders</div></div>
+    <div class="kpi ${k.total_tardiness_hours ? "bad" : ""}"><div class="v">${k.total_tardiness_hours}</div><div class="l">Total tardiness (h)</div></div>
+    <div class="kpi"><div class="v">${k.makespan_end ? k.makespan_end.slice(0,10) : "—"}</div><div class="l">All work complete</div></div>`;
+
+  // Gantt grouped by work center
+  const ops = schedule.operations;
+  const t0 = Math.min(...ops.map(o => +new Date(o.start)));
+  const t1 = Math.max(...ops.map(o => +new Date(o.end)));
+  const span = Math.max(t1 - t0, 1);
+  const wcs = [...new Set(ops.map(o => o.work_center_id))].sort();
+  let html = "";
+  for(const wc of wcs){
+    html += `<div class="gantt-row"><div class="gantt-label">${wc}</div><div class="gantt-track">`;
+    for(const o of ops.filter(o => o.work_center_id === wc)){
+      const l = (new Date(o.start) - t0) / span * 100;
+      const w = Math.max((new Date(o.end) - new Date(o.start)) / span * 100, 0.4);
+      html += `<div class="bar" style="left:${l}%;width:${w}%;background:${orderColor(o.order_id)}"
+        title="${o.order_id} ${o.operation_id}\n${o.start} → ${o.end}">${o.order_id}</div>`;
+    }
+    html += `</div></div>`;
+  }
+  const days = Math.min(Math.ceil(span / 864e5), 14);
+  let axis = `<div class="axis">`;
+  for(let i = 0; i < days; i++){
+    axis += `<span>${new Date(t0 + span / days * i).toISOString().slice(5,10)}</span>`;
+  }
+  $("#gantt").innerHTML = html + axis + "</div>";
+
+  // Orders table
+  $("#orders tbody").innerHTML = schedule.orders.map(r => `
+    <tr>
+      <td><input type="checkbox" class="sel" value="${r.order_id}" ${r.late ? "checked" : ""}></td>
+      <td style="color:${orderColor(r.order_id)};font-weight:600">${r.order_id}</td>
+      <td>${r.item_no || ""} ${r.description || ""}</td>
+      <td>${r.due_date.slice(0,10)}</td>
+      <td>${r.completion.slice(0,16).replace("T"," ")}</td>
+      <td>${r.late ? '<span class="late-tag">LATE</span>' : '<span class="ok-tag">ON TIME</span>'}</td>
+      <td>${(r.tardiness_minutes/60).toFixed(1)}</td>
+    </tr>`).join("");
+}
+
+function addMsg(text, cls){
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  $("#chatLog").appendChild(d);
+  $("#chatLog").scrollTop = 1e9;
+}
+
+async function ask(q){
+  addMsg(q, "user");
+  setStatus("Asking AI…");
+  try {
+    const r = await post("/api/ai/chat", {question: q});
+    addMsg(r.answer, "ai");
+    setStatus("");
+  } catch(e){ addMsg("Error: " + e.message, "ai"); setStatus(""); }
+}
+
+async function writeback(execute){
+  const ids = [...document.querySelectorAll(".sel:checked")].map(x => x.value);
+  if(!ids.length){ $("#wbOut").textContent = "Select orders first."; return; }
+  if(execute && !confirm(`Write new dates for ${ids.length} order(s) back to BC?`)) return;
+  try {
+    const r = await post("/api/writeback", {order_ids: ids, execute});
+    $("#wbOut").textContent = (r.dry_run ? "DRY RUN — nothing sent\n" : "SENT TO BC\n")
+      + r.actions.map(a => `${a.sent ? "✓" : "·"} ${a.detail}`).join("\n");
+  } catch(e){ $("#wbOut").textContent = "Error: " + e.message; }
+}
+
+$("#runSample").onclick = () => run("sample");
+$("#runNav").onclick = () => run("nav");
+$("#explain").onclick = async () => {
+  setStatus("Generating briefing…");
+  try { const r = await post("/api/ai/explain"); addMsg(r.answer, "ai"); setStatus(""); }
+  catch(e){ setStatus("Error: " + e.message); }
+};
+$("#chatSend").onclick = () => { const q = $("#chatText").value.trim(); if(q){ $("#chatText").value=""; ask(q); } };
+$("#chatText").addEventListener("keydown", e => { if(e.key === "Enter") $("#chatSend").click(); });
+$("#wbPreview").onclick = () => writeback(false);
+$("#wbExecute").onclick = () => writeback(true);
+
+(async () => {
+  try {
+    const r = await fetch("/api/schedule/latest");
+    if(r.ok){
+      schedule = await r.json();
+      render();
+      setStatus(`${schedule.status} (loaded last run)`);
+    }
+  } catch(e){ /* no schedule yet */ }
+})();
+</script>
+</body>
+</html>

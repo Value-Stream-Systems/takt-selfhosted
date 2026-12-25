@@ -1,0 +1,22 @@
+# this installation's own settings and secrets never go into git
+takt.settings.json
+takt.secrets.json
+.env
+
+# local runs and builds
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+takt_floor.db
+takt_warehouse.db
+takt_auth.db
+takt_settings.json
+takt_warehouse.json
+takt_pins.json
+takt_align_presets.json
+.playwright-mcp/

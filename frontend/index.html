@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/takt.svg" />
+    <title>Takt</title>
+    <script>
+      // Browsers suspend requestAnimationFrame in hidden/background tabs, which
+      // stalls the board, which redraws through rAF. Shop-floor
+      // TVs and minimized viewer windows need the board to keep updating, so fall
+      // back to a timer whenever the page is not visible.
+      (function () {
+        var nativeRaf = window.requestAnimationFrame.bind(window);
+        var nativeCancel = window.cancelAnimationFrame.bind(window);
+        var pending = {};
+        var seq = 1;
+        var channel = new MessageChannel();
+        var queue = [];
+        channel.port1.onmessage = function () {
+          var jobs = queue;
+          queue = [];
+          var now = performance.now();
+          for (var i = 0; i < jobs.length; i++) {
+            if (pending[jobs[i].id]) {
+              delete pending[jobs[i].id];
+              jobs[i].cb(now);
+            }
+          }
+        };
+        window.requestAnimationFrame = function (cb) {
+          if (!document.hidden) return nativeRaf(cb);
+          var id = -(seq++); // negative ids never collide with native handles
+          pending[id] = true;
+          queue.push({ id: id, cb: cb });
+          channel.port2.postMessage(0); // MessageChannel is not throttled in hidden tabs
+          return id;
+        };
+        window.cancelAnimationFrame = function (id) {
+          if (id < 0) delete pending[id];
+          else nativeCancel(id);
+        };
+        // Hidden tabs also clamp setTimeout to >= 1s; route near-immediate timers
+        // through the same unthrottled channel so the engine keeps pace.
+        var nativeSetTimeout = window.setTimeout.bind(window);
+        var nativeClearTimeout = window.clearTimeout.bind(window);
+        window.setTimeout = function (cb, delay) {
+          if (document.hidden && (!delay || delay <= 16) && typeof cb === 'function') {
+            var args = Array.prototype.slice.call(arguments, 2);
+            var id = -(seq++);
+            pending[id] = true;
+            queue.push({ id: id, cb: function () { cb.apply(null, args); } });
+            channel.port2.postMessage(0);
+            return id;
+          }
+          return nativeSetTimeout.apply(null, arguments);
+        };
+        window.clearTimeout = function (id) {
+          if (id < 0) delete pending[id];
+          else nativeClearTimeout(id);
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
